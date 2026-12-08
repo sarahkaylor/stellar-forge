@@ -96,8 +96,10 @@ extern "C" __global__ void volrender(
     float dl = sqrtf(dx*dx+dy*dy+dz*dz);
     dx/=dl; dy/=dl; dz/=dl;
 
-    // march from the camera into the box
-    float t0 = 0.f, t1 = 2.f*rmax;
+    // march cleanly across the bounding sphere of the cube [-rmax, +rmax]^3
+    float cam_d = sqrtf(camx*camx + camy*camy + camz*camz);
+    float t0 = fmaxf(cam_d - 1.75f * rmax, 0.f);
+    float t1 = cam_d + 1.75f * rmax;
     float step = (t1-t0)/(float)nsteps;
     float cr = 0.f, cg = 0.f, cb = 0.f, alpha = 0.f;
     for (int s = 0; s < nsteps; s++) {
@@ -147,10 +149,11 @@ def column_density(grid, dx, axis=2):
 
 
 def vol_render(grid, box, ng, W=760, H=760, azimuth=0.6, elevation=0.35,
-               dist=2.6, fov=0.72, kappa=0.09, gamma=0.55, nsteps=200):
+               dist=2.6, fov=0.80, kappa=0.09, gamma=0.55, nsteps=200):
+    rmax = 0.5 * float(box)
     cam = np.array([np.cos(elevation) * np.cos(azimuth),
                     np.cos(elevation) * np.sin(azimuth),
-                    np.sin(elevation)]) * dist * box
+                    np.sin(elevation)]) * (dist * rmax)
     fwd = -cam / np.linalg.norm(cam)
     upv = np.array([0.0, 0.0, 1.0])
     right = np.cross(fwd, upv)
@@ -165,7 +168,7 @@ def vol_render(grid, box, ng, W=760, H=760, azimuth=0.6, elevation=0.35,
         np.float32(fwd[0]), np.float32(fwd[1]), np.float32(fwd[2]),
         np.float32(right[0]), np.float32(right[1]), np.float32(right[2]),
         np.float32(up[0]), np.float32(up[1]), np.float32(up[2]),
-        np.float32(fov), np.float32(box), np.float32(kappa), np.float32(gamma),
+        np.float32(fov), np.float32(rmax), np.float32(kappa), np.float32(gamma),
         np.int32(W), np.int32(H), np.int32(nsteps), out))
     return out
 

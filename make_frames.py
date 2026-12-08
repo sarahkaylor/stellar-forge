@@ -27,7 +27,7 @@ def panel_colden(ax, col, dx, title, sinks=None, cmap="magma", vmin=None, vmax=N
         vmin = np.percentile(col[col > 1e-3], 5)
     if vmax is None:
         vmax = np.percentile(col, 99.7)
-    im = ax.imshow(col.T, origin="lower", extent=extent, cmap=cmap,
+    im = ax.imshow(col, origin="lower", extent=extent, cmap=cmap,
                    norm=LogNorm(vmin=max(vmin, 1e-6), vmax=max(vmax, vmin * 10)),
                    interpolation="bilinear")
     ax.set_title(title, fontsize=11, color="w", pad=6)
@@ -84,23 +84,26 @@ def main():
         else:
             pos = cp.asarray(d["pos"]); m = cp.asarray(d["mass"])
         grid, dx = splat3d(pos, m, box, origin, ng=a.ng)
-        # grid[ix, iy, iz]: summing z leaves [ix, iy]; panel_colden transposes to [iy, ix]
-        col_xy = cp.asnumpy(cp.sum(grid, axis=2))
+        # splat3d layout is grid[iz, iy, ix]:
+        #   sum(axis=0) -> [iy, ix] (face-on XY, matching Circle(x, y) directly)
+        #   sum(axis=1) -> [iz, ix] (edge-on XZ, matching Circle(x, z) directly)
+        col_xy = cp.asnumpy(cp.sum(grid, axis=0))
         col_xz = cp.asnumpy(cp.sum(grid, axis=1))
         nz = grid[grid > 0]
-        rho_ref = float(cp.percentile(nz, 75)) if nz.size else 1.0
+        gamma_v = 0.50
+        rho_ref = float(cp.percentile(nz, 90)) if nz.size else 1.0
+        kappa_v = 1.4 / max((rho_ref ** gamma_v) * (0.5 * box), 1e-12)
         rgb = cp.asnumpy(vol_render(grid, box, a.ng, W=720, H=720,
-                                    azimuth=0.9 + 0.25 * np.sin(i * 0.05),
-                                    elevation=0.30, dist=2.4,
-                                    kappa=0.55 / max(rho_ref, 1e-12),
-                                    gamma=0.5, nsteps=190))
+                                    azimuth=0.8 + 0.04 * i,
+                                    elevation=0.32, dist=2.6, fov=0.78,
+                                    kappa=kappa_v, gamma=gamma_v, nsteps=220))
         del grid
         t = float(d["t"])
         sm = d["smass"]; sp = d["spos"]
 
         fig = plt.figure(figsize=(13.2, 9.6), dpi=170, facecolor="#0a0a0f")
-        gs = fig.add_gridspec(2, 2, hspace=0.10, wspace=0.06,
-                              left=0.03, right=0.975, top=0.93, bottom=0.05)
+        gs = fig.add_gridspec(2, 2, hspace=0.10, wspace=0.08,
+                              left=0.03, right=0.935, top=0.93, bottom=0.06)
         ax1 = fig.add_subplot(gs[0, 0]); ax2 = fig.add_subplot(gs[0, 1])
         ax3 = fig.add_subplot(gs[1, 0]); ax4 = fig.add_subplot(gs[1, 1])
         for ax in (ax1, ax2, ax3, ax4):
