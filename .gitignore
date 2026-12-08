@@ -1,0 +1,23 @@
+# Python / virtual environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Simulation outputs, snapshots, checkpoints, and rendered media
+runs/
+*.npz
+*.npy
+*.mp4
+*.avi
+*.mov
+*.tmp
+
+# Editor / OS
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
